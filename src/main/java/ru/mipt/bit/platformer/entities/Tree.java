@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
-import ru.mipt.bit.platformer.util.TileMovement;
 
 import static ru.mipt.bit.platformer.util.GdxGameUtils.createBoundingRectangle;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.moveRectangleAtTileCenter;
@@ -16,7 +15,7 @@ public class Tree {
     private final Rectangle rectangle;
     private final GridPoint2 coordinates;
 
-    public Tree(String texturePath, GridPoint2 position, TiledMapTileLayer groundLayer, TileMovement tileMovement) {
+    public Tree(String texturePath, GridPoint2 position, TiledMapTileLayer groundLayer) {
         texture = new Texture(texturePath);
         graphics = new TextureRegion(texture);
         rectangle = createBoundingRectangle(graphics);

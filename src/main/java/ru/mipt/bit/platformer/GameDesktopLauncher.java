@@ -6,43 +6,33 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.maps.MapRenderer;
-import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
-import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.math.GridPoint2;
-import com.badlogic.gdx.math.Interpolation;
+import ru.mipt.bit.platformer.entities.InputHandler;
+import ru.mipt.bit.platformer.entities.Level;
 import ru.mipt.bit.platformer.entities.Tank;
 import ru.mipt.bit.platformer.entities.Tree;
-import ru.mipt.bit.platformer.util.TileMovement;
 
-import static com.badlogic.gdx.Input.Keys.*;
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
-import static com.badlogic.gdx.math.MathUtils.isEqual;
-import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
+import static ru.mipt.bit.platformer.util.GdxGameUtils.drawTextureRegionUnscaled;
 
 public class GameDesktopLauncher implements ApplicationListener {
     private static final float MOVEMENT_SPEED = 0.4f;
 
     private Batch batch;
-    private TiledMap level;
-    private MapRenderer levelRenderer;
-    private TileMovement tileMovement;
-    private TiledMapTileLayer groundLayer;
-
+    private Level level;
     private Tank player;
-    private Tree treeObstacle;
+    private Tree obstacle;
+    private InputHandler inputHandler;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        level = new TmxMapLoader().load("level.tmx");
-        levelRenderer = createSingleLayerMapRenderer(level, batch);
-        groundLayer = getSingleLayer(level);
-        tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
+        level = new Level("level.tmx", batch);
 
-        player = new Tank("images/tank_blue.png", new GridPoint2(1, 1));
-        treeObstacle = new Tree("images/greenTree.png", new GridPoint2(1, 3), groundLayer, tileMovement);
+        player = new Tank("images/tank_blue.png", new GridPoint2(1, 1), level.getGroundLayer());
+        obstacle = new Tree("images/greenTree.png", new GridPoint2(1, 3), level.getGroundLayer());
+
+        inputHandler = new InputHandler(player, obstacle);
     }
 
     @Override
@@ -52,59 +42,17 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        handleInput();
+        inputHandler.handleInput();
 
-        player.updatePosition(tileMovement);
+        player.updatePosition(level.getTileMovement());
         player.updateMovementProgress(deltaTime, MOVEMENT_SPEED);
 
-        levelRenderer.render();
+        level.render();
+
         batch.begin();
         drawTextureRegionUnscaled(batch, player.getGraphics(), player.getRectangle(), player.getRotation());
-        drawTextureRegionUnscaled(batch, treeObstacle.getGraphics(), treeObstacle.getRectangle(), 0f);
+        drawTextureRegionUnscaled(batch, obstacle.getGraphics(), obstacle.getRectangle(), 0f);
         batch.end();
-    }
-
-    private void handleInput() {
-        if (Gdx.input.isKeyPressed(UP) || Gdx.input.isKeyPressed(W)) {
-            if (isEqual(player.getMovementProgress(), 1f)) {
-                GridPoint2 newPosition = incrementedY(player.getCoordinates());
-                if (!treeObstacle.getCoordinates().equals(newPosition)) {
-                    player.moveTo(newPosition, 90f);
-                } else {
-                    player.setRotation(90f);
-                }
-            }
-        }
-        if (Gdx.input.isKeyPressed(LEFT) || Gdx.input.isKeyPressed(A)) {
-            if (isEqual(player.getMovementProgress(), 1f)) {
-                GridPoint2 newPosition = decrementedX(player.getCoordinates());
-                if (!treeObstacle.getCoordinates().equals(newPosition)) {
-                    player.moveTo(newPosition, -180f);
-                } else {
-                    player.setRotation(-180f);
-                }
-            }
-        }
-        if (Gdx.input.isKeyPressed(DOWN) || Gdx.input.isKeyPressed(S)) {
-            if (isEqual(player.getMovementProgress(), 1f)) {
-                GridPoint2 newPosition = decrementedY(player.getCoordinates());
-                if (!treeObstacle.getCoordinates().equals(newPosition)) {
-                    player.moveTo(newPosition, -90f);
-                } else {
-                    player.setRotation(-90f);
-                }
-            }
-        }
-        if (Gdx.input.isKeyPressed(RIGHT) || Gdx.input.isKeyPressed(D)) {
-            if (isEqual(player.getMovementProgress(), 1f)) {
-                GridPoint2 newPosition = incrementedX(player.getCoordinates());
-                if (!treeObstacle.getCoordinates().equals(newPosition)) {
-                    player.moveTo(newPosition, 0f);
-                } else {
-                    player.setRotation(0f);
-                }
-            }
-        }
     }
 
     @Override
@@ -125,7 +73,7 @@ public class GameDesktopLauncher implements ApplicationListener {
     @Override
     public void dispose() {
         player.dispose();
-        treeObstacle.dispose();
+        obstacle.dispose();
         level.dispose();
         batch.dispose();
     }
