@@ -1,6 +1,7 @@
 package ru.mipt.bit.platformer.entities;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
 
 import static com.badlogic.gdx.Input.Keys.*;
@@ -14,19 +15,26 @@ public class InputHandler {
         this.obstacle = obstacle;
     }
 
-    public void handleInput() {
-        handleDirection(UP, W, this::incrementedY, 90f);
-        handleDirection(LEFT, A, this::decrementedX, -180f);
-        handleDirection(DOWN, S, this::decrementedY, -90f);
-        handleDirection(RIGHT, D, this::incrementedX, 0f);
+    public enum Direction {
+        LEFT, RIGHT, UP, DOWN;
     }
 
-    private void handleDirection(int primaryKey, int secondaryKey, DirectionCalculator directionCalculator, float rotation) {
+    public void handleInput() {
+        handleDirection(UP, W,90f);
+        handleDirection(LEFT, A,-180f);
+        handleDirection(DOWN, S, -90f);
+        handleDirection(RIGHT, D, 0f);
+
+        if (Gdx.input.isKeyPressed(SPACE) || Gdx.input.isKeyPressed(CONTROL_LEFT))
+            player.shoot(getDirectionByRotation(player.getRotation()));
+    }
+
+    private void handleDirection(int primaryKey, int secondaryKey, float rotation) {
         if (Gdx.input.isKeyPressed(primaryKey) || Gdx.input.isKeyPressed(secondaryKey)) {
             if (player.isMovementComplete()) {
-                GridPoint2 newPosition = directionCalculator.calculate(player.getCoordinates());
+                GridPoint2 newPosition = getMoveByRotation(rotation).calculate(player.getCoordinates());
 
-                if (!obstacle.getCoordinates().equals(newPosition))
+                if (checkLayerBorders(newPosition, player.getGroundLayer()) && !obstacle.getCoordinates().equals(newPosition))
                     player.moveTo(newPosition, rotation);
                 else
                     player.setRotation(rotation);
@@ -34,24 +42,43 @@ public class InputHandler {
         }
     }
 
-    private GridPoint2 incrementedY(GridPoint2 point) {
-        return new GridPoint2(point.x, point.y + 1);
+    public static Direction getDirectionByRotation(float rotation) {
+        switch ((int)rotation) {
+            case 0:
+                return Direction.RIGHT;
+            case -90:
+                return Direction.DOWN;
+            case -180:
+                return Direction.LEFT;
+            case 90:
+                return Direction.UP;
+            default:
+                throw new IllegalArgumentException("Unknown rotation: " + rotation);
+        }
     }
 
-    private GridPoint2 decrementedX(GridPoint2 point) {
-        return new GridPoint2(point.x - 1, point.y);
+    public static DirectionCalculator getMoveByRotation(float rotation) {
+        switch (getDirectionByRotation(rotation)) {
+            case UP:
+                return point -> new GridPoint2(point.x, point.y + 1);
+            case DOWN:
+                return point -> new GridPoint2(point.x, point.y - 1);
+            case LEFT:
+                return point -> new GridPoint2(point.x - 1, point.y);
+            case RIGHT:
+                return point -> new GridPoint2(point.x + 1, point.y);
+            default:
+                throw new IllegalArgumentException("Unknown direction: " + getDirectionByRotation(rotation));
+        }
     }
 
-    private GridPoint2 decrementedY(GridPoint2 point) {
-        return new GridPoint2(point.x, point.y - 1);
-    }
-
-    private GridPoint2 incrementedX(GridPoint2 point) {
-        return new GridPoint2(point.x + 1, point.y);
+    public static boolean checkLayerBorders(GridPoint2 coordinates, TiledMapTileLayer groundLayer) {
+        return coordinates.x >= 0 && coordinates.x < groundLayer.getWidth() &&
+            coordinates.y >= 0 && coordinates.y < groundLayer.getHeight();
     }
 
     @FunctionalInterface
-    private interface DirectionCalculator {
+    public interface DirectionCalculator {
         GridPoint2 calculate(GridPoint2 currentPosition);
     }
 }
