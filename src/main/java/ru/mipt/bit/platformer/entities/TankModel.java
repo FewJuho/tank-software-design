@@ -1,0 +1,83 @@
+package ru.mipt.bit.platformer.entities;
+
+import com.badlogic.gdx.math.GridPoint2;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
+import ru.mipt.bit.platformer.util.Direction;
+import ru.mipt.bit.platformer.util.GameObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class TankModel extends GameObject {
+    private GridPoint2 destinationCoordinates;
+    private float movementProgress = 1f;
+    private Direction facingDirection;
+    private final List<BulletModel> bullets;
+    private float shootCooldown = 0f;
+    private final float shootCooldownTime = 0.5f;
+    private final float movementSpeed;
+
+    public TankModel(GridPoint2 initialPosition, float movementSpeed) {
+        super(initialPosition);
+        this.destinationCoordinates = new GridPoint2(initialPosition);
+        this.facingDirection = Direction.RIGHT;
+        this.bullets = new ArrayList<>();
+        this.movementSpeed = movementSpeed;
+    }
+
+    public void move(Direction direction, TiledMapTileLayer groundLayer) {
+        if (isMovementComplete()) {
+            GridPoint2 newPosition = direction.calculateNewPosition(coordinates);
+            destinationCoordinates.set(newPosition);
+            movementProgress = 0f;
+            facingDirection = direction;
+        }
+    }
+
+    public void shoot() {
+        if (shootCooldown <= 0f) {
+            BulletModel bullet = new BulletModel(coordinates, facingDirection, 0.1f);
+            bullets.add(bullet);
+            shootCooldown = shootCooldownTime;
+        }
+    }
+
+    @Override
+    public void update(float deltaTime) {
+        if (movementProgress < 1f) {
+            movementProgress = Math.min(movementProgress + deltaTime / movementSpeed, 1f);
+            if (movementProgress >= 1f)
+                coordinates.set(destinationCoordinates);
+        }
+
+        if (shootCooldown > 0f)
+            shootCooldown -= deltaTime;
+
+        for (int i = bullets.size() - 1; i >= 0; i--) {
+            BulletModel bullet = bullets.get(i);
+            bullet.update(deltaTime);
+            if (!bullet.isActive())
+                bullets.remove(i);
+        }
+    }
+
+    public boolean isMovementComplete() {
+        return movementProgress >= 1f;
+    }
+
+    public GridPoint2 getDestinationCoordinates() {
+        return destinationCoordinates;
+    }
+
+    public float getMovementProgress() {
+        return movementProgress;
+    }
+
+    public Direction getFacingDirection() {
+        return facingDirection;
+    }
+
+    public List<BulletModel> getBullets() {
+        return bullets;
+    }
+}

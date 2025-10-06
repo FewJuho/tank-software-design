@@ -7,22 +7,23 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
-import ru.mipt.bit.platformer.entities.Bullet;
-import ru.mipt.bit.platformer.entities.InputHandler;
-import ru.mipt.bit.platformer.entities.Level;
-import ru.mipt.bit.platformer.entities.Tank;
-import ru.mipt.bit.platformer.entities.Tree;
+import ru.mipt.bit.platformer.entities.*;
+import ru.mipt.bit.platformer.util.InputHandler;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
-import static ru.mipt.bit.platformer.util.GdxGameUtils.drawTextureRegionUnscaled;
 
 public class GameDesktopLauncher implements ApplicationListener {
     private static final float MOVEMENT_SPEED = 0.4f;
 
     private Batch batch;
     private Level level;
-    private Tank player;
-    private Tree obstacle;
+
+    private TankModel playerModel;
+
+    private TankGraphics playerGraphics;
+    private TreeGraphics obstacleGraphics;
+    private TreeModel obstacleModel;
+
     private InputHandler inputHandler;
 
     @Override
@@ -30,10 +31,16 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch = new SpriteBatch();
         level = new Level("level.tmx", batch);
 
-        player = new Tank("images/tank_blue.png", new GridPoint2(1, 1), level.getGroundLayer());
-        obstacle = new Tree("images/greenTree.png", new GridPoint2(1, 3), level.getGroundLayer());
+        playerModel = new TankModel(new GridPoint2(1, 1), MOVEMENT_SPEED);
+        TreeModel obstacleModel = new TreeModel(new GridPoint2(1, 3));
 
-        inputHandler = new InputHandler(player, obstacle);
+        playerGraphics = new TankGraphics("images/tank_blue.png", playerModel, level.getGroundLayer());
+        TreeGraphics obstacleGraphics = new TreeGraphics("images/greenTree.png", obstacleModel, level.getGroundLayer());
+
+        inputHandler = new InputHandler(playerModel, level.getGroundLayer());
+
+        this.obstacleModel = obstacleModel;
+        this.obstacleGraphics = obstacleGraphics;
     }
 
     @Override
@@ -43,23 +50,42 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        inputHandler.handleInput();
+        inputHandler.handleInput(deltaTime);
 
-        player.updatePosition(level.getTileMovement());
-        player.updateMovementProgress(deltaTime, MOVEMENT_SPEED);
+        playerModel.update(deltaTime);
+        obstacleModel.update(deltaTime);
 
-        player.updateBullets(deltaTime, level.getGroundLayer(), level.getTileMovement()); // Измените вызов
+        playerGraphics.updatePosition(level.getTileMovement());
+        obstacleGraphics.updatePosition();
+
+        updateBulletsGraphics();
 
         level.render();
-
         batch.begin();
-        drawTextureRegionUnscaled(batch, player.getGraphics(), player.getRectangle(), player.getRotation());
-
-        for (Bullet bullet : player.getBullets())
-            drawTextureRegionUnscaled(batch, bullet.getGraphics(), bullet.getRectangle(), bullet.getRotation());
-
-        drawTextureRegionUnscaled(batch, obstacle.getGraphics(), obstacle.getRectangle(), 0f);
+        playerGraphics.render(batch);
+        obstacleGraphics.render(batch);
+        renderBullets(batch);
         batch.end();
+    }
+
+    private void updateBulletsGraphics() {
+        for (BulletModel bulletModel : playerModel.getBullets()) {
+            BulletGraphics bulletGraphics = getBulletGraphics(bulletModel);
+            if (bulletGraphics != null)
+                bulletGraphics.updatePosition();
+        }
+    }
+
+    private void renderBullets(Batch batch) {
+        for (BulletModel bulletModel : playerModel.getBullets()) {
+            BulletGraphics bulletGraphics = getBulletGraphics(bulletModel);
+            if (bulletGraphics != null)
+                bulletGraphics.render(batch);
+        }
+    }
+
+    private BulletGraphics getBulletGraphics(BulletModel bulletModel) {
+        return new BulletGraphics("images/bullet_1.png", bulletModel, level.getGroundLayer());
     }
 
     @Override
@@ -79,15 +105,14 @@ public class GameDesktopLauncher implements ApplicationListener {
 
     @Override
     public void dispose() {
-        player.dispose();
-        obstacle.dispose();
+        playerGraphics.dispose();
+        obstacleGraphics.dispose();
         level.dispose();
         batch.dispose();
     }
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        // level width: 10 tiles x 128px, height: 8 tiles x 128px
         config.setWindowedMode(1280, 1024);
         new Lwjgl3Application(new GameDesktopLauncher(), config);
     }
