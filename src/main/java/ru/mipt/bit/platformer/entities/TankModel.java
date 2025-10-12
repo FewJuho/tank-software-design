@@ -4,11 +4,12 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import ru.mipt.bit.platformer.util.Direction;
 import ru.mipt.bit.platformer.util.GameObject;
+import ru.mipt.bit.platformer.util.TankController;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class TankModel extends GameObject {
+public class TankModel extends GameObject implements TankController {
     private GridPoint2 destinationCoordinates;
     private float movementProgress = 1f;
     private Direction facingDirection;
@@ -25,6 +26,7 @@ public class TankModel extends GameObject {
         this.movementSpeed = movementSpeed;
     }
 
+    @Override
     public void move(Direction direction, TiledMapTileLayer groundLayer) {
         if (isMovementComplete()) {
             GridPoint2 newPosition = direction.calculateNewPosition(coordinates);
@@ -34,6 +36,7 @@ public class TankModel extends GameObject {
         }
     }
 
+    @Override
     public void shoot() {
         if (shootCooldown <= 0f) {
             BulletModel bullet = new BulletModel(coordinates, facingDirection, 0.1f);
@@ -61,6 +64,7 @@ public class TankModel extends GameObject {
         }
     }
 
+    @Override
     public boolean isMovementComplete() {
         return movementProgress >= 1f;
     }

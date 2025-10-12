@@ -3,7 +3,6 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
-import ru.mipt.bit.platformer.entities.TankModel;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,11 +12,11 @@ import static com.badlogic.gdx.Input.Keys.*;
 
 public class InputHandler {
     private final Map<Integer, Consumer<Float>> keyHandlers = new HashMap<>();
-    private final TankModel playerModel;
+    private final TankController tankController;
     private final TiledMapTileLayer groundLayer;
 
-    public InputHandler(TankModel playerModel, TiledMapTileLayer groundLayer) {
-        this.playerModel = playerModel;
+    public InputHandler(TankController tankController, TiledMapTileLayer groundLayer) {
+        this.tankController = tankController;
         this.groundLayer = groundLayer;
         setupKeyHandlers();
     }
@@ -32,8 +31,8 @@ public class InputHandler {
         keyHandlers.put(RIGHT, deltaTime -> handleMovement(Direction.RIGHT));
         keyHandlers.put(D, deltaTime -> handleMovement(Direction.RIGHT));
 
-        keyHandlers.put(SPACE, deltaTime -> playerModel.shoot());
-        keyHandlers.put(CONTROL_LEFT, deltaTime -> playerModel.shoot());
+        keyHandlers.put(SPACE, deltaTime -> tankController.shoot());
+        keyHandlers.put(CONTROL_LEFT, deltaTime -> tankController.shoot());
     }
 
     public void handleInput(float deltaTime) {
@@ -44,15 +43,19 @@ public class InputHandler {
     }
 
     private void handleMovement(Direction direction) {
-        if (playerModel.isMovementComplete()) {
-            GridPoint2 newPosition = direction.calculateNewPosition(playerModel.getCoordinates());
+        if (tankController.isMovementComplete()) {
+            GridPoint2 newPosition = direction.calculateNewPosition(tankController.getCoordinates());
             if (isPositionValid(newPosition))
-                playerModel.move(direction, groundLayer);
+                tankController.move(direction, groundLayer);
         }
     }
 
     private boolean isPositionValid(GridPoint2 position) {
         return position.x >= 0 && position.x < groundLayer.getWidth() &&
             position.y >= 0 && position.y < groundLayer.getHeight();
+    }
+
+    public void addKeyHandler(int keyCode, Consumer<Float> handler) {
+        keyHandlers.put(keyCode, handler);
     }
 }
