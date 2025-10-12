@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.entities.*;
 import ru.mipt.bit.platformer.util.InputHandler;
+import ru.mipt.bit.platformer.util.TankController;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
@@ -31,16 +32,16 @@ public class GameDesktopLauncher implements ApplicationListener {
         batch = new SpriteBatch();
         level = new Level("level.tmx", batch);
 
-        playerModel = new TankModel(new GridPoint2(1, 1), MOVEMENT_SPEED);
-        TreeModel obstacleModel = new TreeModel(new GridPoint2(1, 3));
+        TankController playerController = new TankModel(new GridPoint2(1, 1), MOVEMENT_SPEED);
+        GameEntity obstacleEntity = new TreeModel(new GridPoint2(1, 3));
+
+        this.playerModel = (TankModel) playerController;
+        this.obstacleModel = (TreeModel) obstacleEntity;
 
         playerGraphics = new TankGraphics("images/tank_blue.png", playerModel, level.getGroundLayer());
-        TreeGraphics obstacleGraphics = new TreeGraphics("images/greenTree.png", obstacleModel, level.getGroundLayer());
+        obstacleGraphics = new TreeGraphics("images/greenTree.png", obstacleModel, level.getGroundLayer());
 
-        inputHandler = new InputHandler(playerModel, level.getGroundLayer());
-
-        this.obstacleModel = obstacleModel;
-        this.obstacleGraphics = obstacleGraphics;
+        inputHandler = new InputHandler(playerController, level.getGroundLayer());
     }
 
     @Override
