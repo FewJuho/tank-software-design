@@ -8,8 +8,13 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.entities.*;
+import ru.mipt.bit.platformer.generator.FileLevelGenerator;
+import ru.mipt.bit.platformer.generator.RandomLevelGenerator;
 import ru.mipt.bit.platformer.util.InputHandler;
 import ru.mipt.bit.platformer.util.TankController;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
@@ -20,28 +25,37 @@ public class GameDesktopLauncher implements ApplicationListener {
     private Level level;
 
     private TankModel playerModel;
+    private List<TreeModel> obstacleModels;
+    private List<TreeGraphics> obstacleGraphics;
 
     private TankGraphics playerGraphics;
-    private TreeGraphics obstacleGraphics;
-    private TreeModel obstacleModel;
-
     private InputHandler inputHandler;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        level = new Level("level.tmx", batch);
 
-        TankController playerController = new TankModel(new GridPoint2(1, 1), MOVEMENT_SPEED);
-        GameEntity obstacleEntity = new TreeModel(new GridPoint2(1, 3));
+        level = new Level("level.tmx", batch,
+            new FileLevelGenerator("levels/level1.lvl", 10, 8));
 
-        this.playerModel = (TankModel) playerController;
-        this.obstacleModel = (TreeModel) obstacleEntity;
+        GridPoint2 playerPosition = level.generatePlayerPosition();
+        List<TreeModel> generatedObstacles = level.generateObstacles();
+
+        TankController playerController = level.createPlayer(playerPosition, MOVEMENT_SPEED);
+        this.playerModel = (TankModel)playerController;
 
         playerGraphics = new TankGraphics("images/tank_blue.png", playerModel, level.getGroundLayer());
-        obstacleGraphics = new TreeGraphics("images/greenTree.png", obstacleModel, level.getGroundLayer());
 
-        inputHandler = new InputHandler(playerController, level.getGroundLayer());
+        this.obstacleModels = new ArrayList<>();
+        this.obstacleGraphics = new ArrayList<>();
+
+        for (TreeModel obstacleModel : generatedObstacles) {
+            TreeGraphics obstacleGraphic = new TreeGraphics("images/greenTree.png", obstacleModel, level.getGroundLayer());
+            obstacleModels.add(obstacleModel);
+            obstacleGraphics.add(obstacleGraphic);
+        }
+
+        inputHandler = new InputHandler(playerController, level.getGroundLayer(), obstacleModels);
     }
 
     @Override
@@ -54,17 +68,24 @@ public class GameDesktopLauncher implements ApplicationListener {
         inputHandler.handleInput(deltaTime);
 
         playerModel.update(deltaTime);
-        obstacleModel.update(deltaTime);
+
+        for (TreeModel obstacleModel : obstacleModels)
+            obstacleModel.update(deltaTime);
 
         playerGraphics.updatePosition(level.getTileMovement());
-        obstacleGraphics.updatePosition();
+
+        for (TreeGraphics obstacleGraphic : obstacleGraphics)
+            obstacleGraphic.updatePosition();
 
         updateBulletsGraphics();
 
         level.render();
         batch.begin();
         playerGraphics.render(batch);
-        obstacleGraphics.render(batch);
+
+        for (TreeGraphics obstacleGraphic : obstacleGraphics)
+            obstacleGraphic.render(batch);
+
         renderBullets(batch);
         batch.end();
     }
@@ -107,7 +128,9 @@ public class GameDesktopLauncher implements ApplicationListener {
     @Override
     public void dispose() {
         playerGraphics.dispose();
-        obstacleGraphics.dispose();
+        for (TreeGraphics obstacleGraphic : obstacleGraphics)
+            obstacleGraphic.dispose();
+
         level.dispose();
         batch.dispose();
     }
