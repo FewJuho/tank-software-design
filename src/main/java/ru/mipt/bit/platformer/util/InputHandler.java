@@ -3,8 +3,10 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.entities.TreeModel;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -14,10 +16,12 @@ public class InputHandler {
     private final Map<Integer, Consumer<Float>> keyHandlers = new HashMap<>();
     private final TankController tankController;
     private final TiledMapTileLayer groundLayer;
+    private final List<TreeModel> obstacles;
 
-    public InputHandler(TankController tankController, TiledMapTileLayer groundLayer) {
+    public InputHandler(TankController tankController, TiledMapTileLayer groundLayer, List<TreeModel> obstacles) {
         this.tankController = tankController;
         this.groundLayer = groundLayer;
+        this.obstacles = obstacles;
         setupKeyHandlers();
     }
 
@@ -51,8 +55,16 @@ public class InputHandler {
     }
 
     private boolean isPositionValid(GridPoint2 position) {
-        return position.x >= 0 && position.x < groundLayer.getWidth() &&
-            position.y >= 0 && position.y < groundLayer.getHeight();
+        if (position.x < 0 || position.x >= groundLayer.getWidth() ||
+            position.y < 0 || position.y >= groundLayer.getHeight())
+            return false;
+
+        for (TreeModel obstacle : obstacles) {
+            if (obstacle.getCoordinates().equals(position))
+                return false;
+        }
+
+        return true;
     }
 
     public void addKeyHandler(int keyCode, Consumer<Float> handler) {
