@@ -35,6 +35,10 @@ public class Level {
         this(mapFilePath, batch, new DefaultLevelGenerator());
     }
 
+    public List<TankModel> generateTanks(int count, float movementSpeed) {
+        return generator.generateAITanks(count, movementSpeed);
+    }
+
     public GridPoint2 generatePlayerPosition() {
         return generator.generatePlayerPosition();
     }
