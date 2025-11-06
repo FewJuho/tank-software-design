@@ -38,6 +38,10 @@ public class BulletGraphics implements Renderable {
             drawTextureRegionUnscaled(batch, graphics, rectangle, model.getDirection().getRotation());
     }
 
+    @Override public Rectangle getBounds() {
+        return rectangle;
+    }
+
     @Override
     public TextureRegion getGraphics() {
         return graphics;

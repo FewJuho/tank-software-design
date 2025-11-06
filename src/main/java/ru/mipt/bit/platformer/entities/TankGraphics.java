@@ -42,6 +42,11 @@ public class TankGraphics implements Renderable {
         return graphics;
     }
 
+    @Override
+    public Rectangle getBounds() {
+        return rectangle;
+    }
+
     public void dispose() {
         texture.dispose();
     }
