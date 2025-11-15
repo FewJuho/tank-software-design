@@ -44,8 +44,14 @@ public class InputHandler {
         keyHandlers.put(RIGHT, deltaTime -> handleMovement(Direction.RIGHT));
         keyHandlers.put(D, deltaTime -> handleMovement(Direction.RIGHT));
 
-        keyHandlers.put(SPACE, deltaTime -> tankController.shoot());
-        keyHandlers.put(CONTROL_LEFT, deltaTime -> tankController.shoot());
+        keyHandlers.put(SPACE, deltaTime -> {
+            TankModel tankModel = (TankModel) tankController;
+            new ShootCommand(tankModel, tankModel.getFacingDirection()).execute();
+        });
+        keyHandlers.put(CONTROL_LEFT, deltaTime -> {
+            TankModel tankModel = (TankModel) tankController;
+            new ShootCommand(tankModel, tankModel.getFacingDirection()).execute();
+        });
     }
 
     public void handleInput(float deltaTime) {

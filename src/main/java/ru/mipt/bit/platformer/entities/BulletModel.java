@@ -8,11 +8,13 @@ public class BulletModel extends GameObject {
     private final Direction direction;
     private final float speed;
     private boolean active = true;
+    private final TankModel owner;
 
-    public BulletModel(GridPoint2 initialPosition, Direction direction, float speed) {
+    public BulletModel(GridPoint2 initialPosition, Direction direction, float speed, TankModel owner) {
         super(initialPosition);
         this.direction = direction;
         this.speed = speed;
+        this.owner = owner;
     }
 
     @Override
@@ -33,5 +35,9 @@ public class BulletModel extends GameObject {
 
     public Direction getDirection() {
         return direction;
+    }
+
+    public TankModel getOwner() {
+        return owner;
     }
 }
