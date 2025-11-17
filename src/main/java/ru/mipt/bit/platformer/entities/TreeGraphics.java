@@ -33,6 +33,10 @@ public class TreeGraphics implements Renderable {
         drawTextureRegionUnscaled(batch, graphics, rectangle, 0f);
     }
 
+    @Override public Rectangle getBounds() {
+        return rectangle;
+    }
+
     @Override
     public TextureRegion getGraphics() {
         return graphics;

@@ -9,8 +9,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.entities.*;
 import ru.mipt.bit.platformer.generator.FileLevelGenerator;
-import ru.mipt.bit.platformer.generator.RandomLevelGenerator;
 import ru.mipt.bit.platformer.util.Command;
+import ru.mipt.bit.platformer.util.HealthBarDecorator;
 import ru.mipt.bit.platformer.util.InputHandler;
 import ru.mipt.bit.platformer.util.OccupationManager;
 import ru.mipt.bit.platformer.util.TankAI;
@@ -38,6 +38,10 @@ public class GameDesktopLauncher implements ApplicationListener {
     private TankGraphics playerGraphics;
     private InputHandler inputHandler;
 
+    private boolean showHealthBars = false;
+    private HealthBarDecorator playerHealthDecorator;
+    private List<HealthBarDecorator> aiHealthDecorators;
+
     @Override
     public void create() {
         batch = new SpriteBatch();
@@ -60,9 +64,16 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         playerGraphics = new TankGraphics("images/tank_blue.png", playerModel, level.getGroundLayer());
 
+        this.playerHealthDecorator = new HealthBarDecorator(playerGraphics, playerModel);
+
         this.aiTanksGraphics = new ArrayList<>();
-        for (TankModel aiTank : aiTanks)
-            aiTanksGraphics.add(new TankGraphics("images/tank_red.png", aiTank, level.getGroundLayer()));
+        this.aiHealthDecorators = new ArrayList<>();
+
+        for (TankModel aiTank : aiTanks) {
+            TankGraphics aiTankGraphic = new TankGraphics("images/tank_red.png", aiTank, level.getGroundLayer());
+            aiTanksGraphics.add(aiTankGraphic);
+            aiHealthDecorators.add(new HealthBarDecorator(aiTankGraphic, aiTank));
+        }
 
         this.obstacleModels = new ArrayList<>();
         this.obstacleGraphics = new ArrayList<>();
@@ -76,7 +87,11 @@ public class GameDesktopLauncher implements ApplicationListener {
         for (TankModel aiTank : aiTanks)
             aiControllers.add(new TankAI(aiTank, level.getGroundLayer(), occupationManager));
 
-        inputHandler = new InputHandler(playerController, level.getGroundLayer(), obstacleModels, occupationManager);
+        inputHandler = new InputHandler(playerController, level.getGroundLayer(), obstacleModels, occupationManager, this);
+    }
+
+    public void toggleHealthBars() {
+        showHealthBars = !showHealthBars;
     }
 
     @Override
@@ -112,9 +127,16 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         level.render();
         batch.begin();
-        playerGraphics.render(batch);
-        for (TankGraphics aiTankGraphic : aiTanksGraphics)
-            aiTankGraphic.render(batch);
+
+        if (showHealthBars) {
+            playerHealthDecorator.render(batch);
+            for (HealthBarDecorator aiHealthDecorator : aiHealthDecorators)
+                aiHealthDecorator.render(batch);
+        } else {
+            playerGraphics.render(batch);
+            for (TankGraphics aiTankGraphic : aiTanksGraphics)
+                aiTankGraphic.render(batch);
+        }
 
         for (TreeGraphics obstacleGraphic : obstacleGraphics)
             obstacleGraphic.render(batch);
@@ -163,6 +185,8 @@ public class GameDesktopLauncher implements ApplicationListener {
         playerGraphics.dispose();
         for (TreeGraphics obstacleGraphic : obstacleGraphics)
             obstacleGraphic.dispose();
+
+        HealthBarDecorator.dispose();
 
         level.dispose();
         batch.dispose();

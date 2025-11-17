@@ -4,12 +4,13 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import ru.mipt.bit.platformer.util.Direction;
 import ru.mipt.bit.platformer.util.GameObject;
+import ru.mipt.bit.platformer.util.Healthable;
 import ru.mipt.bit.platformer.util.TankController;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class TankModel extends GameObject implements TankController {
+public class TankModel extends GameObject implements TankController, Healthable {
     private GridPoint2 destinationCoordinates;
     private float movementProgress = 1f;
     private Direction facingDirection;
@@ -18,12 +19,37 @@ public class TankModel extends GameObject implements TankController {
     private final float shootCooldownTime = 0.5f;
     private final float movementSpeed;
 
+    private int health = 100;
+    private final int maxHealth = 100;
+
     public TankModel(GridPoint2 initialPosition, float movementSpeed) {
         super(initialPosition);
         this.destinationCoordinates = new GridPoint2(initialPosition);
         this.facingDirection = Direction.RIGHT;
         this.bullets = new ArrayList<>();
         this.movementSpeed = movementSpeed;
+    }
+
+    @Override
+    public int getHealth() {
+        return health;
+    }
+
+    @Override
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public void setHealth(int health) {
+        this.health = Math.min(Math.max(health, 0), maxHealth);
+    }
+
+    public void takeDamage(int damage) {
+        this.health = Math.max(0, this.health - damage);
+    }
+
+    public boolean isAlive() {
+        return health > 0;
     }
 
     @Override

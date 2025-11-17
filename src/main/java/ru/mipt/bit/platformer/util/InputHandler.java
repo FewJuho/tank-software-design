@@ -3,6 +3,7 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.GameDesktopLauncher;
 import ru.mipt.bit.platformer.entities.TankModel;
 import ru.mipt.bit.platformer.entities.TreeModel;
 
@@ -19,13 +20,17 @@ public class InputHandler {
     private final TiledMapTileLayer groundLayer;
     private final List<TreeModel> obstacles;
     private final OccupationManager occupationManager;
+    private final GameDesktopLauncher game;
+
+    private boolean lKeyWasPressed = false;
 
     public InputHandler(TankController tankController, TiledMapTileLayer groundLayer,
-        List<TreeModel> obstacles, OccupationManager occupationManager) {
+        List<TreeModel> obstacles, OccupationManager occupationManager, GameDesktopLauncher game) {
         this.tankController = tankController;
         this.groundLayer = groundLayer;
         this.obstacles = obstacles;
         this.occupationManager = occupationManager;
+        this.game = game;
         setupKeyHandlers();
     }
 
@@ -48,6 +53,12 @@ public class InputHandler {
             if (Gdx.input.isKeyPressed(entry.getKey()))
                 entry.getValue().accept(deltaTime);
         }
+
+        boolean lKeyIsPressed = Gdx.input.isKeyPressed(L);
+        if (lKeyIsPressed && !lKeyWasPressed)
+            new ToggleHealthBarsCommand(game).execute();
+
+        lKeyWasPressed = lKeyIsPressed;
     }
 
     private void handleMovement(Direction direction) {
