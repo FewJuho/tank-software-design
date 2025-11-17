@@ -73,6 +73,29 @@ public class TankModel extends GameObject implements TankController {
         return destinationCoordinates;
     }
 
+    public GridPoint2 getOldPositionWhenMoving() {
+        if (!isMovementComplete()) {
+            Direction inverseDirection = getInverseDirection(facingDirection);
+            return inverseDirection.calculateNewPosition(destinationCoordinates);
+        }
+        return new GridPoint2(coordinates);
+    }
+
+    private Direction getInverseDirection(Direction direction) {
+        switch (direction) {
+            case UP:
+                return Direction.DOWN;
+            case DOWN:
+                return Direction.UP;
+            case LEFT:
+                return Direction.RIGHT;
+            case RIGHT:
+                return Direction.LEFT;
+            default:
+                return direction;
+        }
+    }
+
     public float getMovementProgress() {
         return movementProgress;
     }

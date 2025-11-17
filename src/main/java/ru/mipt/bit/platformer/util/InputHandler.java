@@ -3,6 +3,7 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.entities.TankModel;
 import ru.mipt.bit.platformer.entities.TreeModel;
 
 import java.util.HashMap;
@@ -17,11 +18,14 @@ public class InputHandler {
     private final TankController tankController;
     private final TiledMapTileLayer groundLayer;
     private final List<TreeModel> obstacles;
+    private final OccupationManager occupationManager;
 
-    public InputHandler(TankController tankController, TiledMapTileLayer groundLayer, List<TreeModel> obstacles) {
+    public InputHandler(TankController tankController, TiledMapTileLayer groundLayer,
+        List<TreeModel> obstacles, OccupationManager occupationManager) {
         this.tankController = tankController;
         this.groundLayer = groundLayer;
         this.obstacles = obstacles;
+        this.occupationManager = occupationManager;
         setupKeyHandlers();
     }
 
@@ -49,20 +53,28 @@ public class InputHandler {
     private void handleMovement(Direction direction) {
         if (tankController.isMovementComplete()) {
             GridPoint2 newPosition = direction.calculateNewPosition(tankController.getCoordinates());
-            if (isPositionValid(newPosition))
-                tankController.move(direction, groundLayer);
+            if (isPositionValid(newPosition)) {
+                TankModel tankModel = (TankModel)tankController;
+                MoveCommand moveCommand = new MoveCommand(tankModel, direction, groundLayer, occupationManager);
+                moveCommand.execute();
+            }
         }
     }
 
     private boolean isPositionValid(GridPoint2 position) {
         if (position.x < 0 || position.x >= groundLayer.getWidth() ||
-            position.y < 0 || position.y >= groundLayer.getHeight())
+            position.y < 0 || position.y >= groundLayer.getHeight()) {
             return false;
+        }
 
         for (TreeModel obstacle : obstacles) {
-            if (obstacle.getCoordinates().equals(position))
+            if (obstacle.getCoordinates().equals(position)) {
                 return false;
+            }
         }
+
+        if (occupationManager.isCellOccupiedByOtherTank(position, (TankModel)tankController))
+            return false;
 
         return true;
     }
