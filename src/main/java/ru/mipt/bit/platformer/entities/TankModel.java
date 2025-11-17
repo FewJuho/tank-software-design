@@ -3,6 +3,7 @@ package ru.mipt.bit.platformer.entities;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import ru.mipt.bit.platformer.util.Direction;
+import ru.mipt.bit.platformer.util.GameEventListener;
 import ru.mipt.bit.platformer.util.GameObject;
 import ru.mipt.bit.platformer.util.Healthable;
 import ru.mipt.bit.platformer.util.TankController;
@@ -21,6 +22,25 @@ public class TankModel extends GameObject implements TankController, Healthable 
 
     private int health = 100;
     private final int maxHealth = 100;
+
+    private final List<GameEventListener> listeners = new ArrayList<>();
+
+    public void addEventListener(GameEventListener listener) {
+        listeners.add(listener);
+    }
+
+    public void removeEventListener(GameEventListener listener) {
+        listeners.remove(listener);
+    }
+
+    private void notifyBulletCreated(BulletModel bullet) {
+        for (GameEventListener listener : listeners)
+            listener.onBulletCreated(bullet);
+    }
+
+    public void setFacingDirection(Direction direction) {
+        this.facingDirection = direction;
+    }
 
     public TankModel(GridPoint2 initialPosition, float movementSpeed) {
         super(initialPosition);
@@ -65,9 +85,12 @@ public class TankModel extends GameObject implements TankController, Healthable 
     @Override
     public void shoot() {
         if (shootCooldown <= 0f) {
-            BulletModel bullet = new BulletModel(coordinates, facingDirection, 0.1f);
+            GridPoint2 bulletPosition = coordinates;
+            BulletModel bullet = new BulletModel(bulletPosition, facingDirection, 0.1f, this);
             bullets.add(bullet);
             shootCooldown = shootCooldownTime;
+
+            notifyBulletCreated(bullet);
         }
     }
 

@@ -3,6 +3,10 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.entities.TankModel;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 
 public class TankAI {
@@ -25,17 +29,23 @@ public class TankAI {
 
         if (timeSinceLastCommand >= commandInterval && tank.isMovementComplete()) {
             timeSinceLastCommand = 0f;
-            return generateValidMoveCommand();
+
+            if (random.nextFloat() <= 0.5f) {
+                Direction randomDirection = getRandomDirection();
+                return new ShootCommand(tank, randomDirection);
+            }
+            else
+                return generateValidMoveCommand();
         }
 
         return null;
     }
 
     private Command generateValidMoveCommand() {
-        Direction[] directions = Direction.values();
+        List<Direction> directions = Arrays.asList(Direction.values());
+        Collections.shuffle(directions);
 
-        for (int i = 0; i < directions.length; i++) {
-            Direction direction = directions[random.nextInt(directions.length)];
+        for (Direction direction : directions) {
             GridPoint2 newPosition = direction.calculateNewPosition(tank.getCoordinates());
 
             if (isPositionValid(newPosition))
@@ -43,6 +53,11 @@ public class TankAI {
         }
 
         return null;
+    }
+
+    private Direction getRandomDirection() {
+        Direction[] directions = Direction.values();
+        return directions[random.nextInt(directions.length)];
     }
 
     private boolean isPositionValid(GridPoint2 position) {

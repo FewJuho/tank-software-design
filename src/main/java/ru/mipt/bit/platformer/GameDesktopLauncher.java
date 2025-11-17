@@ -7,21 +7,18 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
-import ru.mipt.bit.platformer.entities.*;
 import ru.mipt.bit.platformer.generator.FileLevelGenerator;
-import ru.mipt.bit.platformer.util.Command;
-import ru.mipt.bit.platformer.util.HealthBarDecorator;
-import ru.mipt.bit.platformer.util.InputHandler;
-import ru.mipt.bit.platformer.util.OccupationManager;
-import ru.mipt.bit.platformer.util.TankAI;
-import ru.mipt.bit.platformer.util.TankController;
+import ru.mipt.bit.platformer.entities.*;
+import ru.mipt.bit.platformer.util.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
-public class GameDesktopLauncher implements ApplicationListener {
+public class GameDesktopLauncher implements ApplicationListener, GameEventListener {
     private static final float MOVEMENT_SPEED = 0.4f;
 
     private Batch batch;
@@ -42,8 +39,11 @@ public class GameDesktopLauncher implements ApplicationListener {
     private HealthBarDecorator playerHealthDecorator;
     private List<HealthBarDecorator> aiHealthDecorators;
 
-    @Override
-    public void create() {
+    private LevelEventPublisher eventPublisher;
+    private CollisionManager collisionManager;
+    private Map<BulletModel, BulletGraphics> bulletGraphicsMap;
+
+    @Override public void create() {
         batch = new SpriteBatch();
         level = new Level("level.tmx", batch,
             new FileLevelGenerator("levels/level1.lvl", 10, 8));
@@ -88,6 +88,23 @@ public class GameDesktopLauncher implements ApplicationListener {
             aiControllers.add(new TankAI(aiTank, level.getGroundLayer(), occupationManager));
 
         inputHandler = new InputHandler(playerController, level.getGroundLayer(), obstacleModels, occupationManager, this);
+
+        bulletGraphicsMap = new HashMap<>();
+        eventPublisher = new LevelEventPublisher();
+
+        List<TankModel> allTanks = new ArrayList<>();
+        allTanks.add(playerModel);
+        allTanks.addAll(aiTanks);
+
+        collisionManager = new CollisionManager(level.getGroundLayer(), allTanks, obstacleModels, eventPublisher);
+
+        eventPublisher.addEventListener(this);
+        eventPublisher.addEventListener(collisionManager);
+        eventPublisher.addEventListener(occupationManager);
+
+        playerModel.addEventListener(eventPublisher);
+        for (TankModel aiTank : aiTanks)
+            aiTank.addEventListener(eventPublisher);
     }
 
     public void toggleHealthBars() {
@@ -103,25 +120,30 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         inputHandler.handleInput(deltaTime);
 
-        for (TankAI aiController : aiControllers) {
+        for (int i = aiControllers.size() - 1; i >= 0; i--) {
+            TankAI aiController = aiControllers.get(i);
             Command command = aiController.generateCommand(deltaTime);
             if (command != null)
                 command.execute();
         }
 
         playerModel.update(deltaTime);
-        for (TankModel aiTank : aiTanks)
+        for (int i = aiTanks.size() - 1; i >= 0; i--) {
+            TankModel aiTank = aiTanks.get(i);
             aiTank.update(deltaTime);
-
+        }
         for (TreeModel obstacleModel : obstacleModels)
             obstacleModel.update(deltaTime);
 
         playerGraphics.updatePosition(level.getTileMovement());
-        for (TankGraphics aiTankGraphic : aiTanksGraphics)
+        for (int i = aiTanksGraphics.size() - 1; i >= 0; i--) {
+            TankGraphics aiTankGraphic = aiTanksGraphics.get(i);
             aiTankGraphic.updatePosition(level.getTileMovement());
-
+        }
         for (TreeGraphics obstacleGraphic : obstacleGraphics)
             obstacleGraphic.updatePosition();
+
+        collisionManager.update(deltaTime);
 
         updateBulletsGraphics();
 
@@ -132,7 +154,8 @@ public class GameDesktopLauncher implements ApplicationListener {
             playerHealthDecorator.render(batch);
             for (HealthBarDecorator aiHealthDecorator : aiHealthDecorators)
                 aiHealthDecorator.render(batch);
-        } else {
+        }
+        else {
             playerGraphics.render(batch);
             for (TankGraphics aiTankGraphic : aiTanksGraphics)
                 aiTankGraphic.render(batch);
@@ -146,23 +169,13 @@ public class GameDesktopLauncher implements ApplicationListener {
     }
 
     private void updateBulletsGraphics() {
-        for (BulletModel bulletModel : playerModel.getBullets()) {
-            BulletGraphics bulletGraphics = getBulletGraphics(bulletModel);
-            if (bulletGraphics != null)
-                bulletGraphics.updatePosition();
-        }
+        for (BulletGraphics bulletGraphics : bulletGraphicsMap.values())
+            bulletGraphics.updatePosition();
     }
 
     private void renderBullets(Batch batch) {
-        for (BulletModel bulletModel : playerModel.getBullets()) {
-            BulletGraphics bulletGraphics = getBulletGraphics(bulletModel);
-            if (bulletGraphics != null)
-                bulletGraphics.render(batch);
-        }
-    }
-
-    private BulletGraphics getBulletGraphics(BulletModel bulletModel) {
-        return new BulletGraphics("images/bullet_1.png", bulletModel, level.getGroundLayer());
+        for (BulletGraphics bulletGraphics : bulletGraphicsMap.values())
+            bulletGraphics.render(batch);
     }
 
     @Override
@@ -190,6 +203,44 @@ public class GameDesktopLauncher implements ApplicationListener {
 
         level.dispose();
         batch.dispose();
+    }
+
+    @Override
+    public void onBulletCreated(BulletModel bullet) {
+        BulletGraphics bulletGraphics = new BulletGraphics("images/bullet_1.png", bullet, level.getGroundLayer());
+        bulletGraphicsMap.put(bullet, bulletGraphics);
+    }
+
+    @Override
+    public void onBulletDestroyed(BulletModel bullet) {
+        BulletGraphics bulletGraphics = bulletGraphicsMap.remove(bullet);
+
+        if (bulletGraphics != null)
+            bulletGraphics.dispose();
+    }
+
+    @Override
+    public void onTankDestroyed(TankModel tank) {
+        if (aiTanks.contains(tank)) {
+            int index = aiTanks.indexOf(tank);
+
+            if (index >= 0 && index < aiTanks.size()) {
+                aiTanks.remove(index);
+
+                if (index < aiTanksGraphics.size()) {
+                    TankGraphics graphics = aiTanksGraphics.remove(index);
+                    graphics.dispose();
+                }
+
+                if (index < aiHealthDecorators.size())
+                    aiHealthDecorators.remove(index);
+
+                if (index < aiControllers.size())
+                    aiControllers.remove(index);
+            }
+        }
+        else if (tank == playerModel)
+            System.out.println("Game Over - Player destroyed!");
     }
 
     public static void main(String[] args) {
