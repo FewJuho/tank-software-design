@@ -3,6 +3,8 @@ package ru.mipt.bit.platformer.util;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.GameDesktopLauncher;
 import ru.mipt.bit.platformer.entities.TankModel;
 import ru.mipt.bit.platformer.entities.TreeModel;
@@ -14,14 +16,27 @@ import java.util.function.Consumer;
 
 import static com.badlogic.gdx.Input.Keys.*;
 
+@Component
 public class InputHandler {
+    @Autowired
     private final Map<Integer, Consumer<Float>> keyHandlers = new HashMap<>();
+
+    @Autowired
     private final TankController tankController;
+
+    @Autowired
     private final TiledMapTileLayer groundLayer;
+
+    @Autowired
     private final List<TreeModel> obstacles;
+
+    @Autowired
     private final OccupationManager occupationManager;
+
+    @Autowired
     private final GameDesktopLauncher game;
 
+    @Autowired
     private boolean lKeyWasPressed = false;
 
     public InputHandler(TankController tankController, TiledMapTileLayer groundLayer,

@@ -2,6 +2,9 @@ package ru.mipt.bit.platformer.entities;
 
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Scope;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.util.Direction;
 import ru.mipt.bit.platformer.util.GameEventListener;
 import ru.mipt.bit.platformer.util.GameObject;
@@ -11,6 +14,8 @@ import ru.mipt.bit.platformer.util.TankController;
 import java.util.ArrayList;
 import java.util.List;
 
+@Component
+@Scope("prototype")
 public class TankModel extends GameObject implements TankController, Healthable {
     private GridPoint2 destinationCoordinates;
     private float movementProgress = 1f;
@@ -42,7 +47,8 @@ public class TankModel extends GameObject implements TankController, Healthable 
         this.facingDirection = direction;
     }
 
-    public TankModel(GridPoint2 initialPosition, float movementSpeed) {
+    public TankModel(@Value("#{new com.badlogic.gdx.math.GridPoint2(1, 1)}") GridPoint2 initialPosition,
+        @Value("${tank.movement.speed:0.4}") float movementSpeed) {
         super(initialPosition);
         this.destinationCoordinates = new GridPoint2(initialPosition);
         this.facingDirection = Direction.RIGHT;

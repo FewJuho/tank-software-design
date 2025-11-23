@@ -7,6 +7,9 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import ru.mipt.bit.platformer.config.GameConfig;
 import ru.mipt.bit.platformer.generator.FileLevelGenerator;
 import ru.mipt.bit.platformer.entities.*;
 import ru.mipt.bit.platformer.util.*;
@@ -19,10 +22,16 @@ import java.util.Map;
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
 
 public class GameDesktopLauncher implements ApplicationListener, GameEventListener {
+    @Autowired
     private static final float MOVEMENT_SPEED = 0.4f;
 
+    @Autowired
     private Batch batch;
+
+    @Autowired
     private Level level;
+
+    @Autowired
     private OccupationManager occupationManager;
 
     private TankModel playerModel;
@@ -33,13 +42,18 @@ public class GameDesktopLauncher implements ApplicationListener, GameEventListen
     private List<TreeGraphics> obstacleGraphics;
 
     private TankGraphics playerGraphics;
+
+    @Autowired
     private InputHandler inputHandler;
 
     private boolean showHealthBars = false;
     private HealthBarDecorator playerHealthDecorator;
     private List<HealthBarDecorator> aiHealthDecorators;
 
+    @Autowired
     private LevelEventPublisher eventPublisher;
+
+    @Autowired
     private CollisionManager collisionManager;
     private Map<BulletModel, BulletGraphics> bulletGraphicsMap;
 
@@ -244,8 +258,15 @@ public class GameDesktopLauncher implements ApplicationListener, GameEventListen
     }
 
     public static void main(String[] args) {
+        AnnotationConfigApplicationContext context =
+            new AnnotationConfigApplicationContext(GameConfig.class);
+
+        GameDesktopLauncher game = context.getBean(GameDesktopLauncher.class);
+
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(1280, 1024);
-        new Lwjgl3Application(new GameDesktopLauncher(), config);
+        new Lwjgl3Application(game, config);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(context::close));
     }
 }
