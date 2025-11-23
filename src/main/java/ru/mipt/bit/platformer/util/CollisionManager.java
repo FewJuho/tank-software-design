@@ -2,6 +2,8 @@ package ru.mipt.bit.platformer.util;
 
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.math.GridPoint2;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import ru.mipt.bit.platformer.entities.BulletModel;
 import ru.mipt.bit.platformer.entities.TankModel;
 import ru.mipt.bit.platformer.entities.TreeModel;
@@ -10,11 +12,21 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+@Component
 public class CollisionManager implements GameEventListener {
+    @Autowired
     private final TiledMapTileLayer groundLayer;
+
+    @Autowired
     private final List<TankModel> tanks;
+
+    @Autowired
     private final List<TreeModel> obstacles;
+
+    @Autowired
     private final List<BulletModel> bullets;
+
+    @Autowired
     private final GameEventPublisher eventPublisher;
 
     public CollisionManager(TiledMapTileLayer groundLayer, List<TankModel> tanks,
